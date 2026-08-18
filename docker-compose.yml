@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: sample
+      POSTGRES_PASSWORD: sample
+      POSTGRES_DB: environment_sample
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sample -d environment_sample"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+    volumes:
+      - sample-postgres:/var/lib/postgresql/data
+
+volumes:
+  sample-postgres:
