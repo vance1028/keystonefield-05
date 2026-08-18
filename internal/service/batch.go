@@ -21,9 +21,6 @@ func (s *Service) CancelBatch(ctx context.Context, meta RequestMeta, id string, 
 }
 
 func (s *Service) changeBatch(ctx context.Context, meta RequestMeta, id string, version int64, next domain.BatchStatus, action string) error {
-	if err := allowBatchStateOnlyCompletion(next); err != nil {
-		return err
-	}
 	return s.repo.InTx(ctx, func(tx repository.Repository) error {
 		repo, ok := tx.(interface {
 			StartBatch(context.Context, string, int64) error
@@ -47,13 +44,4 @@ func (s *Service) changeBatch(ctx context.Context, meta RequestMeta, id string, 
 		}
 		return tx.WriteAudit(ctx, audit(meta, "test_batch", id, action, "success", nil))
 	})
-}
-
-func allowBatchStateOnlyCompletion(next domain.BatchStatus) error {
-	switch next {
-	case domain.BatchRunning, domain.BatchCompleted, domain.BatchCancelled:
-		return nil
-	default:
-		return domain.ErrInvalidTransition
-	}
 }

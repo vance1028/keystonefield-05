@@ -59,7 +59,12 @@ func changeBatch(ctx context.Context, q sqler, id string, status domain.BatchSta
 		return domain.ErrInvalidTransition
 	}
 	result, err := q.Exec(ctx, `UPDATE test_batches SET status=$1,version=version+1,started_at=CASE WHEN $1='running' THEN now() ELSE started_at END,completed_at=CASE WHEN $1='completed' THEN now() ELSE completed_at END
-		WHERE id=$2 AND version=$3 AND status=ANY($4)`, status, id, version, allowedFrom)
+		WHERE id=$2 AND version=$3 AND status=ANY($4)
+		AND ($1 <> 'completed' OR NOT EXISTS (
+			SELECT 1 FROM test_batch_samples bs
+			LEFT JOIN test_results r ON r.batch_id=bs.batch_id AND r.sample_id=bs.sample_id
+			WHERE bs.batch_id=$2 AND (r.id IS NULL OR r.status='pending')
+		))`, status, id, version, allowedFrom)
 	if err != nil {
 		return fmt.Errorf("change batch: %w", err)
 	}
